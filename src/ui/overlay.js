@@ -45,6 +45,26 @@ const STATUS_SKIP = new Set([
 ]);
 const ATTRS = ["aria-label", "title", "placeholder"];
 
+function catalogGet(catalog, text) {
+  if (!catalog || text == null) return null;
+  if (Object.prototype.hasOwnProperty.call(catalog, text) && catalog[text] != null) return catalog[text];
+  if (text.includes("…")) {
+    const dotted = text.replaceAll("…", "...");
+    if (Object.prototype.hasOwnProperty.call(catalog, dotted) && catalog[dotted] != null) {
+      const val = catalog[dotted];
+      return typeof val === "string" ? val.replaceAll("...", "…") : val;
+    }
+  } else if (text.includes("...")) {
+    const uni = text.replaceAll("...", "…");
+    if (Object.prototype.hasOwnProperty.call(catalog, uni) && catalog[uni] != null) {
+      const val = catalog[uni];
+      return typeof val === "string" ? val.replaceAll("…", "...") : val;
+    }
+  }
+  return null;
+}
+
+
 const originalText = new WeakMap();
 const originalAttr = new WeakMap();
 let observer = null;
@@ -323,10 +343,25 @@ function lookup(text, node) {
     if (m) return `적용할 초안 ${m[1]}건`;
   }
   if (inAgent() && !el?.closest('.prose, [data-pc-i18n-skip]')) {
+    /* pass5-agent-catalog-skip-config-status */
+    const onAgentConfigEarly = /\/agents\/[^/]+\/configuration(?:\/|$)/.test(window.location.pathname);
     const agents = chromeCatalog.agents || {};
-    if (agents[text]) return agents[text];
+    {
+      const a = catalogGet(agents, text);
+      if (a && !(onAgentConfigEarly && STATUS_SKIP.has(text))) return a;
+    }
   }
   const skipProse = Boolean(el?.closest('.prose, [data-pc-i18n-skip]'));
+  /* pass7-settings-longcopy */
+  // Experimental/settings cards put chrome copy in muted <p> (description/footnote).
+  // Look up settings+global even when other route catalogs miss.
+  if (inSettings() && !skipProse && text) {
+    const sHit = (chromeCatalog.settings && (chromeCatalog.settings[text] || catalogGet(chromeCatalog.settings, text)));
+    if (sHit) return sHit;
+    const gHit = catalogGet(chromeCatalog.global, text);
+    if (gHit) return gHit;
+  }
+
   if (skipProse) return null;
   if (!skipProse) {
     const path = window.location.pathname;
@@ -353,7 +388,10 @@ function lookup(text, node) {
       [/\/approvals(\/|$)/, chromeCatalog.approvals],
     ];
     for (const [pattern, catalog] of routeCatalogs) {
-      if (pattern.test(path) && catalog?.[text]) return catalog[text];
+      if (pattern.test(path)) {
+        const hit = catalogGet(catalog, text);
+        if (hit) return hit;
+      }
     }
     if (/\/routines(\/|$)/.test(path)) {
       const count = text.match(/^(\d+) routines?$/);
@@ -380,7 +418,7 @@ function lookup(text, node) {
       const estimate = text.match(/^(\$[\d,.]+) estimated in range$/);
       if (estimate) return `선택 기간 예상액 ${estimate[1]}`;
       const inOut = text.match(/^in ([\d.]+[KMB]?) · out ([\d.]+[KMB]?)$/);
-      if (inOut) return `입력 ${inOut[1]} · 출력 ${inOut[2]}`;
+      if (inOut) return `${inOut[1]} in · ${inOut[2]} out`;
       const biller = text.match(/^(\d+) api · (\d+) subscription$/);
       if (biller) return `API ${biller[1]} · 구독 ${biller[2]}`;
     }
@@ -402,7 +440,115 @@ function lookup(text, node) {
       if (chromeCatalog.agents && chromeCatalog.agents[text]) return chromeCatalog.agents[text];
     }
     if (inApps() && chromeCatalog.apps && chromeCatalog.apps[text]) return chromeCatalog.apps[text];
-    if (inDashboard() && chromeCatalog.global && chromeCatalog.global[text]) return chromeCatalog.global[text];
+    {
+      const g = catalogGet(chromeCatalog.global, text);
+      if (inDashboard() && g) return g;
+    }
+  }
+  // Pass3 chrome: short status/empty/loading labels.
+  if (!skipProse) {
+        const earlyExact = {
+      /* pass4-early-exact */
+      /* pass5-early-exact */
+      /* idle/succeeded only via pass5-agent-overview-status (not configuration) */
+      approved: "승인됨",
+      APPROVED: "승인됨",
+      "Approved — hire tasks created": "승인됨 — 채용 작업 생성됨",
+      "Approved · Running…": "승인됨 · 실행 중…",
+      "Approved · Running...": "승인됨 · 실행 중...",
+      "Approved — agent resume failed": "승인됨 — 에이전트 재개 실패",
+      Approved: "승인됨",
+      System: "시스템",
+      "No tasks": "작업 없음",
+      "Loading…": "불러오는 중…",
+      "Loading...": "불러오는 중...",
+      "Loading sources…": "소스 불러오는 중…",
+      "Loading sources...": "소스 불러오는 중...",
+      "Search tasks…": "작업 검색…",
+      "Search tasks...": "작업 검색...",
+      "company skill source checked": "회사 스킬 소스 확인됨",
+      Invite: "초대",
+      "Opening chat…": "채팅 여는 중…",
+      "Opening chat...": "채팅 여는 중...",
+      YESTERDAY: "어제",
+      Yesterday: "어제",
+      "in progress": "진행 중",
+      "In progress": "진행 중",
+      Automation: "자동화",
+      Questions: "질문",
+      Decisions: "결정사항",
+      Configuration: "구성",
+      Visibility: "공개 범위",
+      Env: "환경",
+      Codebase: "코드베이스",
+      Owner: "담당자",
+      None: "없음",
+      Sort: "정렬",
+      Previous: "이전",
+      Next: "다음",
+      All: "전체",
+      AGENT: "에이전트",
+      ENTRY: "진입점",
+      Discard: "버리기",
+      Debugging: "디버깅",
+      Harness: "실행기",
+      "Not set": "설정 안 됨",
+      "Copied!": "복사됨!",
+      Connections: "연결",
+      "Decision model": "결정 모델",
+      About: "정보",
+      Categories: "분류",
+      ready: "준비됨",
+      Healthy: "정상",
+      HEALTHY: "정상",
+      OBSERVED: "관측",
+      PROJECT: "프로젝트",
+      Yes: "예",
+      Choose: "선택",
+      "First-party": "자사",
+      "Open Settings": "설정 열기",
+      "Back to app": "앱으로 돌아가기",
+      "View details": "세부정보 보기",
+      "Set budget": "예산 설정",
+      "Add Goal": "목표 추가",
+      "New folder": "새 폴더",
+      "Add key": "키 추가",
+      "Run test": "시험 실행",
+      Snooze: "미루기",
+      Queues: "대기열",
+      Queue: "대기열",
+      Whenever: "언제든",
+      "This week": "이번 주",
+      "Pick date": "날짜 선택",
+      "7 Days": "7일",
+      "30 Days": "30일",
+      Subscription: "구독",
+      "Metered API": "Metered API",
+      unknown: "알 수 없음",
+      Unknown: "알 수 없음",
+      "DANGER ZONE": "위험 구역",
+      "Danger Zone": "위험 구역",
+    };
+    if (earlyExact[text]) return earlyExact[text];
+  }
+
+  // Agent/dashboard status pills: translate before STATUS_SKIP.
+  // Agent /configuration keeps raw runtime tokens; overview badges translate.
+  if ((inAgent() || inDashboard() || inRuns()) && !el?.closest('.prose, [data-pc-i18n-skip]')) {
+    /* pass5-agent-overview-status */
+    const onAgentConfig = /\/agents\/[^/]+\/configuration(?:\/|$)/.test(window.location.pathname);
+    if (inDashboard() || inRuns() || (inAgent() && !onAgentConfig)) {
+      const dash = chromeCatalog.dashboard || {};
+      if (dash[text]) return dash[text];
+      const overviewStatus = { idle: "대기", Idle: "대기", succeeded: "성공", Succeeded: "성공", paused: "일시정지", Paused: "일시정지", running: "실행 중", Running: "실행 중", error: "오류", failed: "실패", Failed: "실패", queued: "대기열", Queued: "대기열" };
+      if (overviewStatus[text]) return overviewStatus[text];
+    }
+    const statusMap = chromeCatalog.agents || {};
+    if (statusMap[text] && !(onAgentConfig && STATUS_SKIP.has(text))) return statusMap[text];
+    {
+    const g = catalogGet(chromeCatalog.global, text);
+    if (g && !STATUS_SKIP.has(text)) return g;
+  }
   }
   if (!text || STATUS_SKIP.has(text) || isIssueId(text) || isAgentKey(text) || isPathish(text)) {
     return null;
@@ -416,9 +562,18 @@ function lookup(text, node) {
     }
     if (chromeCatalog.global && chromeCatalog.global[text]) return chromeCatalog.global[text];
   }
-  if (chromeCatalog.dashboard && chromeCatalog.dashboard[text]) return chromeCatalog.dashboard[text];
+  {
+    const d = catalogGet(chromeCatalog.dashboard, text);
+    if (d) return d;
+  }
   if (text.startsWith("Open actions for ")) {
     return "작업 열기: " + text.slice("Open actions for ".length);
+  }
+  if (text.startsWith("Hire Agent:")) {
+    return "에이전트 채용: " + text.slice("Hire Agent:".length).trimStart();
+  }
+  if (text.startsWith("General - ") || text.startsWith("General – ") || text.startsWith("General — ")) {
+    return "일반 - " + text.replace(/^General\s*[-–—]\s*/, "");
   }
   if (text.startsWith("Star ")) {
     return "즐겨찾기 " + text.slice("Star ".length);
@@ -435,7 +590,8 @@ function lookup(text, node) {
     return "상태 변경 (현재: " + inner + ")";
   }
   if (text.startsWith("Open ") && /^Open [A-Z]{2,5}-\d+:/.test(text)) {
-    return "열기 " + text.slice(5);
+    const m = text.match(/^Open ([A-Z]{2,5}-\d+):\s*(.*)$/);
+    if (m) return m[2] ? `${m[1]} 열기: ${m[2]}` : `${m[1]} 열기`;
   }
   const worked = translateWorkedFor(text);
   if (worked) return worked;
@@ -453,13 +609,19 @@ function lookup(text, node) {
       }
     }
   }
-  if (chromeCatalog.inbox && chromeCatalog.inbox[text] && inInbox(node)) return chromeCatalog.inbox[text];
+  {
+    const ib = catalogGet(chromeCatalog.inbox, text);
+    if (ib && inInbox(node)) return ib;
+  }
   if (inSkills()) {
     const enabled = text.match(/^Enabled for (\d+) agents?$/);
     if (enabled) return `에이전트 ${enabled[1]}명에게 사용 설정됨`;
     const count = text.match(/^(\d+) skills?$/);
     if (count) return `스킬 ${count[1]}개`;
-    if (chromeCatalog.skills && chromeCatalog.skills[text]) return chromeCatalog.skills[text];
+    {
+      const s = catalogGet(chromeCatalog.skills, text);
+      if (s) return s;
+    }
   }
   const settingsPrefix = translateSettingsPrefix(text);
   if (settingsPrefix) return settingsPrefix;
@@ -467,8 +629,12 @@ function lookup(text, node) {
     return chromeCatalog.settings[text];
   }
   if (inAgent() && !el?.closest('.prose, [data-pc-i18n-skip]')) {
+    const onAgentConfigLate = /\/agents\/[^/]+\/configuration(?:\/|$)/.test(window.location.pathname);
     const agents = chromeCatalog.agents || {};
-    if (agents[text]) return agents[text];
+    {
+      const a = catalogGet(agents, text);
+      if (a && !(onAgentConfigLate && STATUS_SKIP.has(text))) return a;
+    }
     if (chromeCatalog.settings && chromeCatalog.settings[text]) return chromeCatalog.settings[text];
     let m = text.match(/^Called (\d+) tools$/);
     if (m) return `도구 ${m[1]}회 호출`;
@@ -479,14 +645,182 @@ function lookup(text, node) {
     m = text.match(/^(\d+) of (\d+)$/);
     if (m) return `${m[1]}/${m[2]}`;
   }
+  /* pass4-dynamic-helpers */
+  {
+    let m;
+    m = text.match(/^Invite people to (.+)$/);
+    if (m) return `${m[1]}에 사람 초대`;
+    m = text.match(/^Message (.+) — describe what you want done…$/);
+    if (m) return `${m[1]}에게 메시지 — 원하는 작업을 설명하세요…`;
+    m = text.match(/^Message (.+) — describe what you want done\.\.\.$/);
+    if (m) return `${m[1]}에게 메시지 — 원하는 작업을 설명하세요...`;
+    m = text.match(/^Message (.+)…$/);
+    if (m) return `${m[1]}에게 메시지…`;
+    m = text.match(/^(\d+) of (\d+) in use$/);
+    if (m) return `${m[2]}개 중 ${m[1]}개 사용 중`;
+    m = text.match(/^(\d+) 중 (\d+) 사용 중$/);
+    if (m) return `${m[2]}개 중 ${m[1]}개 사용 중`;
+    m = text.match(/^(\d+) active organization memberships?$/i);
+    if (m) return `활성 조직 멤버십 ${m[1]}개`;
+    m = text.match(/^(\d+) 활성 조직 멤버십$/);
+    if (m) return `활성 조직 멤버십 ${m[1]}개`;
+    m = text.match(/^(\d+) projects?$/i);
+    if (m) return `프로젝트 ${m[1]}개`;
+    m = text.match(/^(\d+) skills?$/i);
+    if (m) return `스킬 ${m[1]}개`;
+    m = text.match(/^(\d+) tools?$/i);
+    if (m) return `도구 ${m[1]}개`;
+    m = text.match(/^(\d+) questions?$/i);
+    if (m) return `질문 ${m[1]}개`;
+    m = text.match(/^(\d+) total$/i);
+    if (m) return `총 ${m[1]}개`;
+    m = text.match(/^(\d+)\s*루틴s$/);
+    if (m) return `루틴 ${m[1]}개`;
+    m = text.match(/^(\d+)\s*실행s$/);
+    if (m) return `실행 ${m[1]}회`;
+    m = text.match(/^(\d+) runs?$/i);
+    if (m) return `실행 ${m[1]}회`;
+    m = text.match(/^Selected [“"](.+)[”"]$/);
+    if (m) return `“${m[1]}” 선택함`;
+    m = text.match(/^Your account is connected as @(.+)\.$/);
+    if (m) return `계정이 @${m[1]}(으)로 연결되어 있습니다.`;
+    m = text.match(/^Sub-Goals \((\d+)\)$/);
+    if (m) return `하위 목표 (${m[1]})`;
+    m = text.match(/^QUESTION (\d+)$/i);
+    if (m) return `질문 ${m[1]}`;
+    m = text.match(/^New agent [•·] (.+)$/);
+    if (m) return `새 에이전트 • ${m[1]}`;
+    m = text.match(/^Stored in Paperclip file storage for (.+)\.$/);
+    if (m) return `${m[1]}용 Paperclip 파일 저장소에 보관됩니다.`;
+    m = text.match(/^Soft alert at (\d+)%$/);
+    if (m) return `${m[1]}%에서 미리 알림`;
+    m = text.match(/^(\d+) active subscriptions? · (\d+) prices? unknown$/i);
+    if (m) return `활성 구독 ${m[1]}개 · 가격 미확인 ${m[2]}개`;
+    m = text.match(/^(\d+) unconfirmed account identities?$/i);
+    if (m) return `미확인 계정 신원 ${m[1]}개`;
+    m = text.match(/^(\d+) run costs? unavailable$/i);
+    if (m) return `실행 비용 확인 불가 ${m[1]}건`;
+    m = text.match(/^(\d+)% used$/);
+    if (m) return `${m[1]}% 사용`;
+    m = text.match(/^(\d+) metered runs? · (\d+) subscription runs? · (\$[\d,.]+) this week$/i);
+    if (m) return `${m[1]} metered runs · ${m[2]} subscription runs · ${m[3]} this week`;
+    m = text.match(/^(\d+) metered runs?$/i);
+    if (m) return `${m[1]} metered runs`;
+    if (text === "0 metered runs") return "0 metered runs";
+    if (text === "보관 project" || text === "Archive project") return "프로젝트 보관";
+    m = text.match(/^Provider API cost reports: (.+)$/);
+    if (m) return `제공자 API 비용 보고: ${m[1]}`;
+    // Identifier lookup help line (may arrive as one text node)
+    if (/^Identifier lookup:\s*type\s+PAP-123\s+to jump straight to a task\.?$/i.test(text)) {
+      return "식별자 조회: PAP-123 같은 유형을 입력하면 작업으로 바로 이동합니다.";
+    }
+
+    /* pass5-dynamic-helpers */
+    /* pass6-metered-en */
+    m = text.match(/^(\d+) active subscriptions? · (\d+) prices? unknown$/i);
+    if (m) return `활성 구독 ${m[1]}개 · 가격 미확인 ${m[2]}개`;
+    m = text.match(/^(\d+) unconfirmed account identities?$/i);
+    if (m) return `미확인 계정 신원 ${m[1]}개`;
+    m = text.match(/^(\d+) unpriced charges?$/i);
+    if (m) return `가격 미확인 청구 ${m[1]}건`;
+    m = text.match(/^(\d+) costs? unavailable$/i);
+    if (m) return `비용 확인 불가 ${m[1]}건`;
+    m = text.match(/^([\d.]+[KMB]?)\s+in · ([\d.]+[KMB]?)\s+out$/i);
+    if (m) return `${m[1]} in · ${m[2]} out`;
+    m = text.match(/^([\d.]+[KMB]?) input cached$/i);
+    if (m) return `${m[1]} input cached`;
+    m = text.match(/^in ([\d.]+[KMB]?) cached · out ([\d.]+[KMB]?)$/i);
+    if (m) return `캐시 입력 ${m[1]} · 출력 ${m[2]}`;
+    m = text.match(/^runs:\s*(\d+)\s+api · (\d+)\s+sub$/i);
+    if (m) return `실행: API ${m[1]} · 구독 ${m[2]}`;
+    m = text.match(/^~(\d+)\s+api runs?$/i);
+    if (m) return `약 API 실행 ${m[1]}회`;
+    m = text.match(/^~(\d+)\s+sub runs?$/i);
+    if (m) return `약 구독 실행 ${m[1]}회`;
+    m = text.match(/^(\d+) runs? · ([\d.]+[KMB]?) total · ([\d.]+[KMB]?) in · ([\d.]+[KMB]?) out$/i);
+    if (m) return `실행 ${m[1]}회 · 합계 ${m[2]} · 입력 ${m[3]} · 출력 ${m[4]}`;
+    m = text.match(/^([\d.]+[KMB]?) in · ([\d.]+[KMB]?) out · (\d+) provider · (\d+) model$/i);
+    if (m) return `입력 ${m[1]} · 출력 ${m[2]} · 제공자 ${m[3]} · 모델 ${m[4]}`;
+    m = text.match(/^\$([\d,.]+)\/month$/);
+    if (m) return `월 $${m[1]}`;
+    m = text.match(/^\$([\d,.]+) remaining$/);
+    if (m) return `잔여 $${m[1]}`;
+    m = text.match(/^Resets (.+)$/);
+    if (m) return `${m[1]}에 초기화`;
+    m = text.match(/^Last checked (.+)$/);
+    if (m) return `최근 확인 ${m[1]}`;
+    m = text.match(/^Last checked:\s*(.+)$/);
+    if (m) return `최근 확인: ${m[1]}`;
+    m = text.match(/^(\d+) connections? · (\d+) need attention$/i);
+    if (m) return `연결 ${m[1]}개 · 확인 필요 ${m[2]}개`;
+    m = text.match(/^(\d+) total$/i);
+    if (m) return `총 ${m[1]}개`;
+    m = text.match(/^QUESTION\s*(\d+)$/i);
+    if (m) return `질문 ${m[1]}`;
+    m = text.match(/^Your account is connected as @(.+)\.$/);
+    if (m) return `계정이 @${m[1]}(으)로 연결되어 있습니다.`;
+    m = text.match(/^Managed by Composio · [“"](.+)[”"]$/);
+    if (m) return `Composio에서 관리 · “${m[1]}”`;
+    m = text.match(/^Soft alert at (\d+)%(.*)$/);
+    if (m) {
+      const rest = (m[2] || "").replace(/\s*·\s*(\w+)\s+pause/i, " · $1 일시중지").trim();
+      return rest ? `${m[1]}%에서 소프트 경고${rest.startsWith(" ·") ? rest : " " + rest}` : `${m[1]}%에서 소프트 경고`;
+    }
+    m = text.match(/^Provider API cost reports: (.+)\. Report totals overlap invoices and run estimates and are shown separately from recorded charges\.$/);
+    if (m) return `제공자 API 비용 보고: ${m[1]}. 보고 합계는 청구서·실행 추정과 겹치며 기록된 청구와 별도로 표시됩니다.`;
+    if (text === "tok") return "토큰";
+    if (text === "to") return "→";
+    if (text === "PROJECT") return "프로젝트";
+    if (text === "SKILLS") return "스킬";
+    if (text === "TEAMMATES") return "팀원";
+    if (text === "MANAGED-CONNECTION") return "관리형 연결";
+
+  }
+
   for (const p of chromeCatalog.patterns || []) {
     const pm = text.match(new RegExp(p.re));
-    if (pm) return p.ko.replace(/\$(\d)/g, (_, n) => pm[Number(n)] ?? "");
+    if (pm) {
+      /* pass4-status-map */
+      const statusMap = {
+        "in progress": "진행 중",
+        "in review": "검토 중",
+        todo: "할 일",
+        done: "완료",
+        blocked: "막힘",
+        cancelled: "취소됨",
+        canceled: "취소됨",
+        backlog: "백로그",
+        idle: "대기",
+      };
+      return p.ko.replace(/\$(\d)/g, (_, n) => {
+        const raw = pm[Number(n)] ?? "";
+        if (/changed status/.test(p.re) || /changed status/.test(text)) {
+          return statusMap[raw] || statusMap[raw.toLowerCase?.()] || raw;
+        }
+        return raw;
+      });
+    }
+  }
+  // Plural-safe counts before fragment mixing (prevents "5 에이전트s").
+  {
+    const agentCount = text.match(/^(\d+)\s+Agents?$/i);
+    if (agentCount) return `에이전트 ${agentCount[1]}명`;
   }
   const fr = chromeCatalog.fragments || {};
   let mixed = text;
-  for (const [en, ko] of Object.entries(fr)) {
-    if (mixed.includes(en)) mixed = mixed.split(en).join(ko);
+  const fragEntries = Object.entries(fr).sort((a, b) => b[0].length - a[0].length);
+  for (const [en, ko] of fragEntries) {
+    if (!en || !mixed.includes(en)) continue;
+    if (/^agents?$/i.test(en)) {
+      // Avoid stem translate that leaves a trailing English "s" ("5 에이전트s").
+      if (/^\d+\s+agents?$/i.test(text) || /^agents?$/i.test(text)) {
+        /* plural-safe / parent rewrite handles these */
+      } else {
+        mixed = mixed.replace(/\bAgents\b/g, "에이전트").replace(/\bagents\b/g, "에이전트");
+      }
+      continue;
+    }
+    mixed = mixed.split(en).join(ko);
   }
   return mixed === text ? null : mixed;
 }
@@ -504,9 +838,103 @@ function translateTextNode(node, lang) {
   }
   if (!trimmed) return;
   const parent = node.parentElement;
+  // Split DOM: "{n} agent" + "s" - rewrite parent combined text.
+  if (parent && lang === "ko") {
+    const combined = (parent.textContent || "").replace(/\s+/g, " ").trim();
+    /* pass4-parent-plurals */
+    const pluralRules = [
+      [/^(\d+)\s+agents?$/i, (n) => `에이전트 ${n}명`],
+      [/^(\d+)\s+projects?$/i, (n) => `프로젝트 ${n}개`],
+      [/^(\d+)\s+skills?$/i, (n) => `스킬 ${n}개`],
+      [/^(\d+)\s+tools?$/i, (n) => `도구 ${n}개`],
+      [/^(\d+)\s+questions?$/i, (n) => `질문 ${n}개`],
+      [/^(\d+)\s+routines?$/i, (n) => `루틴 ${n}개`],
+      [/^(\d+)\s+runs?$/i, (n) => `실행 ${n}회`],
+      [/^(\d+)\s*루틴s$/, (n) => `루틴 ${n}개`],
+      [/^(\d+)\s*실행s$/, (n) => `실행 ${n}회`],
+      [/^(\d+)\s+of\s+(\d+)\s+in use$/i, (n, m) => `${m[2]}개 중 ${m[1]}개 사용 중`],
+    ];
+    for (const [re, fmt] of pluralRules) {
+      const hit = combined.match(re);
+      if (!hit) continue;
+      const parts = Array.from(parent.childNodes || []).filter((child) => child.nodeType === Node.TEXT_NODE);
+      if (parts.length >= 1 && parts.includes(node)) {
+        for (const part of parts) if (!originalText.has(part)) originalText.set(part, part.nodeValue ?? "");
+        parts[0].nodeValue = fmt.length >= 2 ? fmt(hit[1], hit) : fmt(hit[1]);
+        for (const part of parts.slice(1)) part.nodeValue = "";
+        return;
+      }
+    }
+  }
+
+
+  /* pass5-parent-combined */
+  if (parent && lang === "ko" && parent.childNodes) {
+    const combined = (parent.textContent || "").replace(/\s+/g, " ").trim();
+    const parts = [];
+    (function collect(n) {
+      if (!n) return;
+      if (n.nodeType === Node.TEXT_NODE && (n.nodeValue || "").length) parts.push(n);
+      for (const c of Array.from(n.childNodes || [])) collect(c);
+    })(parent);
+    if (parts.length >= 1 && parts.includes(node)) {
+      let next = null;
+      if (/^(Archive|보관)\s*project$/i.test(combined)) next = "프로젝트 보관";
+      else if (/^(Unarchive|보관 해제|보관해제)\s*project$/i.test(combined)) next = "프로젝트 보관 해제";
+      else {
+        const openIssue = combined.match(/^Open\s+([A-Z]{2,5}-\d+)\s*:\s*(.*)$/);
+        if (openIssue) next = openIssue[2] ? `${openIssue[1]} 열기: ${openIssue[2]}` : `${openIssue[1]} 열기`;
+        const subs = combined.match(/^(\d+)\s+active\s+subscriptions?(?:\s·\s(\d+)\s+prices?\s+unknown)?$/i);
+        if (!next && subs) next = subs[2] ? `활성 구독 ${subs[1]}개 · 가격 미확인 ${subs[2]}개` : `활성 구독 ${subs[1]}개`;
+        const unconf = combined.match(/^(\d+)\s+unconfirmed\s+account\s+identities?$/i);
+        if (!next && unconf) next = `미확인 계정 신원 ${unconf[1]}개`;
+        const month = combined.match(/^(\$[\d,.]+)\/month$/);
+        if (!next && month) next = `월 ${month[1]}`;
+        // secrets hint split: "choose " + Secret + ", and select..."
+        if (!next && /choose\s+Secret,?\s+and select the stored secret version\.?/i.test(combined)) {
+          next = "시크릿을 고른 뒤 저장된 시크릿 버전을 선택하세요.";
+        }
+      }
+      if (next != null) {
+        for (const part of parts) if (!originalText.has(part)) originalText.set(part, part.nodeValue ?? "");
+        parts[0].nodeValue = next;
+        for (const part of parts.slice(1)) part.nodeValue = "";
+        return;
+      }
+    }
+  }
+
+
+  /* pass5-nested-archive-open */
+  if (lang === "ko" && parent && parent.nodeType === Node.ELEMENT_NODE) {
+    const combinedEl = (parent.textContent || "").replace(/\s+/g, " ").trim();
+    let nextEl = null;
+    if (/^(Archive|보관)\s*project$/i.test(combinedEl)) nextEl = "프로젝트 보관";
+    else if (/^(Unarchive|보관 해제|보관해제)\s*project$/i.test(combinedEl)) nextEl = "프로젝트 보관 해제";
+    else {
+      const openIssue = combinedEl.match(/^Open\s+([A-Z]{2,5}-\d+)\s*:\s*(.*)$/);
+      if (openIssue) nextEl = openIssue[2] ? `${openIssue[1]} 열기: ${openIssue[2]}` : `${openIssue[1]} 열기`;
+    }
+    if (nextEl != null) {
+      const texts = [];
+      const walk = (n) => {
+        if (!n) return;
+        if (n.nodeType === Node.TEXT_NODE && (n.nodeValue || "").trim()) texts.push(n);
+        for (const c of Array.from(n.childNodes || [])) walk(c);
+      };
+      walk(parent);
+      if (texts.length >= 1 && texts.includes(node)) {
+        for (const part of texts) if (!originalText.has(part)) originalText.set(part, part.nodeValue ?? "");
+        texts[0].nodeValue = nextEl;
+        for (const part of texts.slice(1)) part.nodeValue = "";
+        return;
+      }
+    }
+  }
+
   if (/\/projects(\/|$)/.test(window.location.pathname) && parent?.classList?.contains('tabular-nums')) {
     const count = parent.textContent.trim().match(/^(\d+) (tasks?|projects?)$/);
-    const parts = [...parent.childNodes].filter(child => child.nodeType === Node.TEXT_NODE);
+    const parts = Array.from(parent.childNodes || []).filter(child => child.nodeType === Node.TEXT_NODE);
     if (count && parts.length > 1 && parts[0] === node) {
       for (const part of parts) if (!originalText.has(part)) originalText.set(part, part.nodeValue ?? '');
       parts[0].nodeValue = `${count[1]}개 ${count[2].startsWith('task') ? '작업' : '프로젝트'}`;
@@ -642,6 +1070,8 @@ function applySkills(root, lang) {
 
 function applyTree(root, lang) {
   if (!root) return;
+  try { translateDocumentTitle(lang); } catch (_) {}
+
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -1447,6 +1877,31 @@ function applyAll() {
   document.documentElement.lang = lang === "ko" ? "ko" : "en";
   applyLayoutFixes(document.body, lang);
   applyDocumentTitle(lang);
+}
+
+
+/* pass4-doc-title */
+let lastDocTitleEn = null;
+function translateDocumentTitle(lang) {
+  if (typeof document === "undefined") return;
+  const cur = document.title || "";
+  if (lang !== "ko") {
+    if (lastDocTitleEn != null && document.title !== lastDocTitleEn) {
+      /* keep host updates */
+    }
+    if (lastDocTitleEn != null) {
+      document.title = lastDocTitleEn;
+      lastDocTitleEn = null;
+    }
+    return;
+  }
+  const m = cur.match(/^New agent [•·] (.+)$/);
+  if (m) {
+    if (lastDocTitleEn == null) lastDocTitleEn = cur;
+    document.title = `새 에이전트 • ${m[1]}`;
+    return;
+  }
+  // Open ISSUE: title already handled via aria; skip unknown titles
 }
 
 export function startOverlay() {

@@ -120,12 +120,22 @@ test('agent configuration chrome translates on agent pages only', () => {
   assert.equal(n2.nodeValue, 'Assign Task');
 });
 
-test('agent runtime statuses stay English', () => {
+test('agent runtime statuses stay English on configuration', () => {
   const f = fixture('/AOO/agents/agent-7c304493/configuration', []);
   for (const original of ['idle', 'succeeded', 'paused']) {
     const node = f.node(original);
     f.translate(node, 'ko');
     assert.equal(node.nodeValue, original);
+  }
+});
+
+test('agent overview status badges translate outside configuration', () => {
+  const f = fixture('/AOO/agents/agent-7c304493', []);
+  const expect = { idle: '대기', succeeded: '성공', paused: '일시정지' };
+  for (const [original, ko] of Object.entries(expect)) {
+    const node = f.node(original);
+    f.translate(node, 'ko');
+    assert.equal(node.nodeValue, ko);
   }
 });
 

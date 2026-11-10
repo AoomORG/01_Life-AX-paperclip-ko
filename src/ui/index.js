@@ -2,6 +2,17 @@ import { useEffect, useState } from "react";
 import { createElement } from "react";
 import { getUiLanguage, setUiLanguage, startOverlay } from "./overlay.js";
 
+
+// Start overlay as soon as the plugin UI module evaluates, without waiting for
+// LanguageToggle to mount. Cuts the English flash by one React paint on shell pages.
+if (typeof document !== "undefined") {
+  const boot = () => {
+    try { startOverlay(); } catch (_) { /* body may be missing in tests */ }
+  };
+  if (document.body) boot();
+  else document.addEventListener("DOMContentLoaded", boot, { once: true });
+}
+
 export function LanguageToggle() {
   const [lang, setLang] = useState(() => getUiLanguage());
 

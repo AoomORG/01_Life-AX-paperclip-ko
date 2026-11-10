@@ -178,7 +178,7 @@ test('status beta account and decisions title chrome translate', () => {
     dash.translateTextNode(node, 'en');
     assert.equal(node.nodeValue, original);
   }
-  assert.equal(dash.translatePageTitle('Decisions • Status • Paperclip'), '결정 • Status • Paperclip');
+  assert.equal(dash.translatePageTitle('Decisions • Status • Paperclip'), '결정사항 • Status • Paperclip');
   assert.equal(dash.translatePageTitle('Status • Aoom • Paperclip'), '상태 • Aoom • Paperclip');
   assert.equal(dash.translatePageTitle('상태 • Aoom • Paperclip'), '상태 • Aoom • Paperclip');
   assert.equal(dash.translatePageTitle('Paperclip'), 'Paperclip');
@@ -200,7 +200,7 @@ test('document title remembers original and does not invert unknown Korean compa
   const ctx = loadOverlay('/AOO');
   ctx.document.title = 'Decisions • Status • Paperclip';
   ctx.applyDocumentTitle('ko');
-  assert.equal(ctx.document.title, '결정 • Status • Paperclip');
+  assert.equal(ctx.document.title, '결정사항 • Status • Paperclip');
   ctx.applyDocumentTitle('en');
   assert.equal(ctx.document.title, 'Decisions • Status • Paperclip');
 

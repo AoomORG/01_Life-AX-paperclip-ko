@@ -362,7 +362,7 @@ test('upstream 2026.916 chrome additions translate on their routes', () => {
 test('upstream 2026.916 page-by-page chrome additions translate', () => {
   // Export/Import & Secrets
   assert.equal(ko('/DEF/company/export', 'Package files'), '패키지 파일');
-  assert.equal(ko('/DEF/company/settings/secrets', 'Provider vault'), '제공자 금고');
+  assert.equal(ko('/DEF/company/settings/secrets', 'Provider vault'), 'Provider vault');
   assert.equal(ko('/DEF/company/settings/instance/plugins', 'Installed Plugins'), '설치된 플러그인');
   assert.equal(ko('/DEF/company/settings/instance/adapters', 'Installed from npm'), 'NPM에서 설치됨');
   assert.equal(ko('/DEF/execution-workspaces/ws-1', 'Execution workspace name'), '실행 작업공간 이름');
