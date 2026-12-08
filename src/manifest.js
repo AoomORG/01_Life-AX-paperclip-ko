@@ -1,7 +1,7 @@
 const manifest = {
   id: "paperclip-korean-ui",
   apiVersion: 1,
-  version: "1.1.37",
+  version: "1.1.38",
   displayName: "한글 UI",
   description: "Paperclip 크롬을 한국어로 덮고 한/EN으로 원문을 되돌린다. dist를 수정하지 않는다.",
   author: "thrill",
