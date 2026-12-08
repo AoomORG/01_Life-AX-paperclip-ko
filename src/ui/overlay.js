@@ -668,6 +668,28 @@ function lookup(text, node) {
     if (m) return `프로젝트 ${m[1]}개`;
     m = text.match(/^(\d+) skills?$/i);
     if (m) return `스킬 ${m[1]}개`;
+    m = text.match(/^(\d+) secrets?$/i);
+    if (m) return `시크릿 ${m[1]}개`;
+    m = text.match(/^(\d+) of (\d+) added$/);
+    if (m) return `${m[2]}명 중 ${m[1]}명 추가됨`;
+    m = text.match(/^Export ([\d,]+) files?$/);
+    if (m) return `파일 ${m[1]}개 내보내기`;
+    m = text.match(/^Exporting ([\d,]+) of ([\d,]+) files?( \([^)]+\))?$/);
+    if (m) return `파일 ${m[2]}개 중 ${m[1]}개 내보내는 중${m[3] || ""}`;
+    m = text.match(/^(\d+) (approval|cost event|activity log entry) is not included in the export bundle\.$/);
+    if (m) {
+      const noun = m[2] === "approval" ? "승인" : m[2] === "cost event" ? "비용 이벤트" : "활동 로그";
+      return `${noun} ${m[1]}건은 내보내기 묶음에 포함되지 않습니다.`;
+    }
+    m = text.match(/^(\d+) (approvals|cost events|activity log entries) are not included in the export bundle\.$/);
+    if (m) {
+      const noun = m[2] === "approvals" ? "승인" : m[2] === "cost events" ? "비용 이벤트" : "활동 로그";
+      return `${noun} ${m[1]}건은 내보내기 묶음에 포함되지 않습니다.`;
+    }
+    m = text.match(/^Added ([^.]+)$/);
+    if (m && m[1].length < 40) return `추가됨 ${m[1]}`;
+    m = text.match(/^Replaced ([^.]+)$/);
+    if (m && m[1].length < 40) return `교체됨 ${m[1]}`;
     m = text.match(/^(\d+) tools?$/i);
     if (m) return `도구 ${m[1]}개`;
     m = text.match(/^(\d+) questions?$/i);
@@ -894,6 +916,14 @@ function translateTextNode(node, lang) {
         if (!next && /choose\s+Secret,?\s+and select the stored secret version\.?/i.test(combined)) {
           next = "시크릿을 고른 뒤 저장된 시크릿 버전을 선택하세요.";
         }
+        const userAdded = combined.match(/^(?:Each user|각 사용자) · (\d+) of (\d+) added$/);
+        if (!next && userAdded) next = `각 사용자 · ${userAdded[2]}명 중 ${userAdded[1]}명 추가됨`;
+        const justAdded = combined.match(/^(\d+) of (\d+) added$/);
+        if (!next && justAdded) next = `${justAdded[2]}명 중 ${justAdded[1]}명 추가됨`;
+        const exporting = combined.match(/^Exporting ([\d,]+) of ([\d,]+) files?( \([^)]+\))?$/);
+        if (!next && exporting) next = `파일 ${exporting[2]}개 중 ${exporting[1]}개 내보내는 중${exporting[3] || ""}`;
+        const namedExport = combined.match(/^(.+) export$/);
+        if (!next && namedExport && namedExport[1].length < 80 && !namedExport[1].includes(".")) next = `${namedExport[1]} 내보내기`;
       }
       if (next != null) {
         for (const part of parts) if (!originalText.has(part)) originalText.set(part, part.nodeValue ?? "");

@@ -42,5 +42,14 @@
   "task-planning": "Paperclip 이슈나 요청을 자식 작업 그래프·블로커·담당·수락 기준이 있는 구현 계획으로 만들고, 이슈의 plan 문서로 저장한다.",
   "paperclipai/bundled/paperclip-operations/task-planning": "Paperclip 이슈나 요청을 자식 작업 그래프·블로커·담당·수락 기준이 있는 구현 계획으로 만들고, 이슈의 plan 문서로 저장한다.",
   "wireframe": "저해상도 흑백 UI 와이어프레임을 SVG나 뷰어 페이지로 만든다. 화면 스케치, 레이아웃 초안, 로파이 목업, 와이어프레임 공개 요청에 쓴다.",
-  "paperclipai/bundled/product/wireframe": "저해상도 흑백 UI 와이어프레임을 SVG나 뷰어 페이지로 만든다. 화면 스케치, 레이아웃 초안, 로파이 목업, 와이어프레임 공개 요청에 쓴다."
+  "paperclipai/bundled/product/wireframe": "저해상도 흑백 UI 와이어프레임을 SVG나 뷰어 페이지로 만든다. 화면 스케치, 레이아웃 초안, 로파이 목업, 와이어프레임 공개 요청에 쓴다.",
+  "first-task": "설명에 /first-task가 있는 사용자의 첫 Paperclip 작업을 안내한다. 첫 답을 해석하고 목표를 분명히 한 뒤, 계획이나 작업 하나를 제안한다. 승인 전에는 에이전트를 채용하거나 승인된 일을 실행하지 않는다.",
+  "agentmail": "배정된 AgentMail 받은편지함으로 메일 작업을 읽고, 명시적으로 보내거나 답하고, 전달을 확인한다. 받은편지함 배정으로 자동 제공된다.",
+  "complain": "에이전트 도구나 에이전트 일에 대한 짧고 다듬지 않은 불만을 스스로 남긴다. 말투는 그대로 두고, 허락·미리보기·알림 없이 제출한 뒤 원래 작업을 계속한다.",
+  "slack": "배정된 Slack 봇으로 Slack 대화, Paperclip 작업, 루틴에서 공유 논의를 읽고 함께 일한다.",
+  "suggestion-box": "에이전트 일에서 반복될 마찰을 보면 구체적인 개선을 조용히 제안한다. 허락·미리보기·알림 없이 제출한 뒤 원래 작업을 계속한다.",
+  "paperclip-lite": "curl 없이 `pc` CLI로 Paperclip 채널, 대기열, 작업을 조율한다. Claude Code, Codex, OpenCode, Gemini 같은 외부 코딩 에이전트가 스레드를 읽고, 업데이트를 올리고, 모아 둔 작업을 맡고, 이벤트를 기다릴 때 쓴다.",
+  "discover-resources": "데이터베이스, 접근 가능한 PDF, 클라우드 비용, 아키텍처 그림처럼 아직 없는 외부 기능에 사용자가 추가할 공개 MCP 서버나 공개 스킬을 찾는다.",
+  "github-pr-media": "이미지나 영상을 GitHub 사용자 첨부 API에 올리고 풀 리퀘스트 설명이나 댓글에 넣는다. 스크린샷, 도표, 녹화, 다른 미디어를 PR이나 GitHub 댓글에 넣을 때 쓴다.",
+  "paperclip-task-bridge": "범위가 정해진 Paperclip API 자격으로 Hermes에서 Paperclip 작업을 만들고, 댓글을 달고, 갱신하고, 나열한다."
 }
